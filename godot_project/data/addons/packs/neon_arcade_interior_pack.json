@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "pack_id": "neon_arcade_interior_pack",
+  "title": "Drive-In Diner Interior & NPCs",
+  "author": "Midnight Core Studio",
+  "capabilities": ["interiors", "characters", "mission_packs"],
+  "world_objects": [
+    {
+      "id": "sunset_strip_neon_diner_ext",
+      "kit": "neon_diner",
+      "sign_text": "SUNSET STRIP DINER",
+      "pos": [196.0, 6.95, 246.0],
+      "rot_deg": [0.0, 180.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    }
+  ],
+  "interiors": [
+    {
+      "id": "sunset_neon_diner",
+      "title": "Sunset Strip Neon Diner",
+      "short_label": "DINER",
+      "door_pos": [196.0, 6.95, 240.5],
+      "door_radius": 4.2,
+      "interior_pos": [196.0, -48.0, 246.0],
+      "spawn_inside_pos": [196.0, -47.8, 250.2],
+      "exit_door_pos": [196.0, -47.8, 253.6],
+      "return_pos": [196.0, 7.1, 238.5]
+    }
+  ],
+  "missions": [
+    {
+      "id": "diner_midnight_coffee",
+      "title": "Neon Diner Coffee Stop",
+      "author": "Midnight Core Studio",
+      "subtitle": "Cruise to Sunset Beach Turnout, step out on foot, and walk inside Sunset Strip Neon Diner.",
+      "requires_packs": ["neon_arcade_interior_pack"],
+      "steps": [
+        {
+          "landmark_id": "sunset_beach",
+          "label": "Park at Sunset Strip Neon Diner",
+          "pos": [196.0, 7.1, 236.0],
+          "radius": 20.0,
+          "require_stop": true,
+          "hint": "Stop below 14 km/h, exit car, and step onto the glowing cyan diner pad"
+        }
+      ]
+    }
+  ]
+}

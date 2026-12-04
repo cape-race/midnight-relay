@@ -1,0 +1,57 @@
+[
+  {
+    "id": "pacific_bay_free_roam",
+    "title": "Pacific Bay Coastal Cruise",
+    "district_id": "pacific_bay",
+    "duration_minutes": 0,
+    "time_of_day": "golden_hour",
+    "weather": "clear",
+    "uses_comfort_meter": false,
+    "playable": true,
+    "description": "Free-roam Ocean Boulevard, Neon Downtown, Painted Ladies hills, Bay Bridge, and scenic parking overlooks."
+  },
+  {
+    "id": "pacific_lighthouse_sunset",
+    "title": "Point Pacific Lighthouse Run",
+    "district_id": "pacific_bay",
+    "duration_minutes": 10,
+    "time_of_day": "twilight",
+    "weather": "clear",
+    "uses_comfort_meter": true,
+    "playable": true,
+    "description": "Cross the Vermilion Bay Bridge at twilight up to the glowing Point Pacific headland lighthouse overlook."
+  },
+  {
+    "id": "free_roam",
+    "title": "Cape Avalon Coastal Free-Roam",
+    "district_id": "coastal_test",
+    "duration_minutes": 0,
+    "time_of_day": "golden_hour",
+    "weather": "clear",
+    "uses_comfort_meter": false,
+    "playable": true,
+    "description": "No objectives—pick your time, weather, and handling and just drive."
+  },
+  {
+    "id": "dawn_run_3am",
+    "title": "3:00 AM Pacific Dawn Run",
+    "district_id": "pacific_bay",
+    "duration_minutes": 10,
+    "time_of_day": "midnight_3am",
+    "weather": "coastal_mist",
+    "uses_comfort_meter": false,
+    "playable": true,
+    "description": "Quiet late-night coastal cruise under the stars with Synth FM and glowing neon avenues."
+  },
+  {
+    "id": "jellybean_date",
+    "title": "Painted Ladies Scenic Drive",
+    "district_id": "pacific_bay",
+    "duration_minutes": 10,
+    "time_of_day": "golden_hour",
+    "weather": "clear",
+    "uses_comfort_meter": true,
+    "playable": true,
+    "description": "Smooth, unhurried sunset drive past Painted Ladies Hilltop Vista to Sunset Beach."
+  }
+]

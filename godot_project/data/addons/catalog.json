@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "cdn_catalog_url": "",
+  "packs": [
+    {
+      "id": "community_midnight_gt_pack",
+      "title": "Midnight GT High-Speed Pack",
+      "author": "Pacific Bay Creators",
+      "version": "1.0.0",
+      "size_label": "18 KB",
+      "delivery": "local_bundle",
+      "bundle_path": "res://data/addons/packs/community_midnight_gt_pack.json",
+      "download_url": "",
+      "sha256": "",
+      "capabilities": ["mission_packs"],
+      "tags": ["200 km/h", "community", "missions"],
+      "description": "Adds 2 high-speed Pacific Bay community sprints tuned for the 6-speed gearbox & shift timing bar."
+    },
+    {
+      "id": "island_speedboat_addon",
+      "title": "Foghaven Island & Speedboat Pack",
+      "author": "Coastal Labs",
+      "version": "1.0.0",
+      "size_label": "14.2 MB",
+      "delivery": "cdn_preview",
+      "download_url": "",
+      "sha256": "",
+      "capabilities": ["marine", "mission_packs", "island_map"],
+      "tags": ["speedboat", "island", "ocean"],
+      "description": "Progressive water physics, offshore island dock, lighthouse boat run & speedboat controller synced from CDN on demand."
+    },
+    {
+      "id": "neon_arcade_interior_pack",
+      "title": "Drive-In Diner Interior & NPCs",
+      "author": "Midnight Core Studio",
+      "version": "1.0.0",
+      "size_label": "24 KB",
+      "delivery": "local_bundle",
+      "bundle_path": "res://data/addons/packs/neon_arcade_interior_pack.json",
+      "download_url": "",
+      "sha256": "",
+      "capabilities": ["interiors", "characters", "mission_packs"],
+      "tags": ["interior", "diner", "walkable"],
+      "description": "Walk-in Sunset Strip Neon Diner beside Sunset Beach Turnout with retro bar, booths & playable interior."
+    },
+    {
+      "id": "avalon_st_johns_world_pack",
+      "title": "Greater St. John's & Avalon Peninsula Expansion",
+      "author": "Midnight Core Studio",
+      "version": "1.0.0",
+      "size_label": "241 MB",
+      "delivery": "cdn_preview",
+      "download_url": "",
+      "sha256": "",
+      "capabilities": ["avalon_world"],
+      "tags": ["st_johns", "terrain", "expansion"],
+      "description": "Streamed Greater St. John's hills & harbourfront chunks kept outside the compact Android/Web base build and synced on demand."
+    },
+    {
+      "id": "jdm_coupe_fleet_pack",
+      "title": "90s GT & Coupe Garage Pack",
+      "author": "Pacific Tuners",
+      "version": "1.0.0",
+      "size_label": "6.4 MB",
+      "delivery": "cdn_preview",
+      "download_url": "",
+      "sha256": "",
+      "capabilities": ["vehicles"],
+      "tags": ["cars", "tuners", "community"],
+      "description": "3 modular player vehicles with custom shift maps and cockpit trim downloadable as a standalone .pck module."
+    }
+  ]
+}

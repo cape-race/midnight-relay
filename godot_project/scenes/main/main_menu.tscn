@@ -1,0 +1,274 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="2_settings"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.11, 0.18, 1)
+
+[node name="HorizonBand" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -180.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.24, 0.15, 0.18, 0.5)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 22
+
+[node name="RootVBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="VBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Margin/RootVBox/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "MIDNIGHT RELAY"
+
+[node name="Subtitle" type="Label" parent="Margin/RootVBox/Header"]
+layout_mode = 2
+text = "Coastal Driving Sanctuary — Newfoundland & Labrador Inspired"
+
+[node name="Columns" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 22
+
+[node name="DrivePanel" type="PanelContainer" parent="Margin/RootVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.55
+
+[node name="Margin" type="MarginContainer" parent="Margin/RootVBox/Columns/DrivePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/DrivePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SectionTitle" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "SELECT DRIVE & MAP SETTINGS"
+
+[node name="DistrictRow" type="HBoxContainer" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox/DistrictRow"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "District / Map"
+
+[node name="DistrictOption" type="OptionButton" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox/DistrictRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DistrictSub" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+layout_mode = 2
+text = "Phase 1 sunset cliffside highway & lighthouse"
+autowrap_mode = 3
+
+[node name="OutingLabel" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+layout_mode = 2
+text = "Evening Outing"
+
+[node name="OutingList" type="ItemList" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="OutingDesc" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "No objectives—pick your time, weather, and handling and just drive."
+autowrap_mode = 3
+
+[node name="AtmoRow" type="HBoxContainer" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TimeLabel" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox/AtmoRow"]
+layout_mode = 2
+text = "Time"
+
+[node name="TimeOption" type="OptionButton" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox/AtmoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WeatherLabel" type="Label" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox/AtmoRow"]
+layout_mode = 2
+text = "Weather"
+
+[node name="WeatherOption" type="OptionButton" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox/AtmoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StartBtn" type="Button" parent="Margin/RootVBox/Columns/DrivePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Start Drive"
+
+[node name="ActionPanel" type="PanelContainer" parent="Margin/RootVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.9
+
+[node name="Margin" type="MarginContainer" parent="Margin/RootVBox/Columns/ActionPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/ActionPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MenuTitle" type="Label" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "SANCTUARY MENU"
+
+[node name="CurrentHandlingLabel" type="Label" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+layout_mode = 2
+text = "Active Profile:"
+autowrap_mode = 3
+
+[node name="SettingsBtn" type="Button" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Settings (Controls, Map & Audio)"
+
+[node name="ScrapbookBtn" type="Button" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Glovebox Scrapbook"
+
+[node name="Spacer" type="Control" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ControlsTip" type="Label" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+layout_mode = 2
+text = "Controls:
+WASD / Arrows — Steer & Gas
+Space — Handbrake   R — Reset
+H — Handling Preset   T — Auto-Gas
+Z — Zen Cruise   C — Camera   L — Lights
+Esc — Pause & Live Map Settings"
+autowrap_mode = 3
+
+[node name="QuitBtn" type="Button" parent="Margin/RootVBox/Columns/ActionPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Quit"
+
+[node name="Disclaimer" type="Label" parent="Margin/RootVBox"]
+layout_mode = 2
+text = "Inspired by the coastal roads of Atlantic Canada. All locations and events are fictional—drive safely and respect local communities."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SettingsOverlay" parent="." instance=ExtResource("2_settings")]
+visible = false
+layout_mode = 1
+
+[node name="ScrapbookOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="ScrapbookOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.05, 0.09, 0.8)
+
+[node name="Center" type="CenterContainer" parent="ScrapbookOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="ScrapbookOverlay/Center"]
+custom_minimum_size = Vector2(600, 420)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="ScrapbookOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="ScrapbookOverlay/Center/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="ScrapbookOverlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ScrapbookOverlay/Center/Card/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "GLOVEBOX SCRAPBOOK"
+
+[node name="CloseScrapbookBtn" type="Button" parent="ScrapbookOverlay/Center/Card/Margin/VBox/Header"]
+layout_mode = 2
+text = "Close"
+
+[node name="Scroll" type="ScrollContainer" parent="ScrapbookOverlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ScrapbookItems" type="VBoxContainer" parent="ScrapbookOverlay/Center/Card/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14

@@ -1,0 +1,14 @@
+{
+  "source": "OpenStreetMap + AWS Terrarium DEM",
+  "chunk_count": 320,
+  "spawn_godot_pos": [
+    88.761,
+    5.678,
+    17.421
+  ],
+  "spawn_godot_yaw_rad": 2.51907,
+  "signal_count": 166,
+  "stop_count": 1305,
+  "total_roads": 12349,
+  "total_buildings": 42625
+}

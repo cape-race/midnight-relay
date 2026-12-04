@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "pack_id": "community_midnight_gt_pack",
+  "title": "Midnight GT High-Speed Pack",
+  "author": "Pacific Bay Creators",
+  "capabilities": ["mission_packs"],
+  "missions": [
+    {
+      "id": "comm_ocean_200_sprint",
+      "title": "200 KM/H Ocean Blvd Sprint",
+      "author": "Pacific Bay Creators",
+      "subtitle": "Stretch gears 3 -> 6 past 130 km/h down Ocean Boulevard to Sunset Beach Turnout.",
+      "requires_packs": [],
+      "steps": [
+        {
+          "landmark_id": "sunset_beach",
+          "label": "Open Throttle & Park at Sunset Beach",
+          "pos": [190.0, 7.5, 232.0],
+          "radius": 22.0,
+          "require_stop": true,
+          "hint": "Hit green/cyan LED window -> [F] Upshift"
+        }
+      ]
+    },
+    {
+      "id": "comm_bridge_topspeed",
+      "title": "Twin Towers Midnight Run",
+      "author": "Pacific Bay Creators",
+      "subtitle": "Carry 140+ km/h across the Vermilion Bay Bridge up to Point Pacific Lighthouse.",
+      "requires_packs": [],
+      "steps": [
+        {
+          "landmark_id": "bay_bridge",
+          "label": "Charge the South Bridge Span",
+          "pos": [640.0, 16.0, -480.0],
+          "radius": 28.0,
+          "require_stop": false,
+          "hint": "Hold 5th gear up the approach ramp"
+        },
+        {
+          "landmark_id": "lighthouse",
+          "label": "Cool Down at Lighthouse Bluff",
+          "pos": [1015.0, 56.0, -1045.0],
+          "radius": 24.0,
+          "require_stop": true,
+          "hint": "Downshift [Q] entering headland bay"
+        }
+      ]
+    }
+  ]
+}

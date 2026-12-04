@@ -1,0 +1,60 @@
+name: Deploy Web Build to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.7.2 Linux binary
+        run: |
+          curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot_bin
+          chmod +x /tmp/godot_bin/Godot_v4.7.2-stable_linux.x86_64
+
+      - name: Install Godot 4.7.2 Web export templates
+        run: |
+          python3 tools/fetch_web_export_templates.py --dest "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+
+      - name: Import assets and export HTML5 release
+        run: |
+          mkdir -p builds/web
+          /tmp/godot_bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path godot_project --import --quit
+          /tmp/godot_bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path godot_project --export-release "Web (Play Anywhere HTML5)" ../builds/web/index.html
+          cp docs/privacy_policy.html builds/web/privacy_policy.html
+          cp godot_project/assets/audio/CREDITS_AUDIO.txt builds/web/CREDITS_AUDIO.txt
+          touch builds/web/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: builds/web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

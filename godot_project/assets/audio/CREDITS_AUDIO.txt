@@ -1,0 +1,27 @@
+Midnight Relay — Audio Licensing & Credits
+========================================
+
+5-Layer Inline-6 (2JZ) Engine Audio (`engine_idle.ogg`, `engine_low.ogg`, `engine_mid.ogg`, `engine_high.ogg`, `engine_limiter.ogg`):
+- Source: Mert Studio Car Sound System (MertKalkanci/Unity-Car-Sound-System — Assets/Engines/2JZ)
+- URL: https://github.com/MertKalkanci/Unity-Car-Sound-System
+- Copyright: Copyright (c) 2023 Mert Kalkancı
+- License: MIT License
+
+Real Exhaust Pop / Overrun Crackles (`sfx_exhaust_pop_1.wav`..`sfx_exhaust_pop_4.wav`, extracted in `tools/extract_real_car_audio.py`):
+1. File: Nissan GT-R with Fi Exhaust - engine and exhaust sound (YouTube FC-YlgfD7sc)
+   - Author / Channel: FiExhaust (YouTube)
+   - Source: https://commons.wikimedia.org/wiki/File:Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc).opus
+   - License: Creative Commons Attribution 3.0 Unported (CC BY 3.0) — https://creativecommons.org/licenses/by/3.0/
+2. File: Nissan 370Z Nismo with Armytrix exhaust - engine and exhaust sound (YouTube GAPXwKLe8A0)
+   - Author / Channel: ARMYTRIX OFFICIAL SECOND CHANNEL (YouTube)
+   - Source: https://commons.wikimedia.org/wiki/File:Nissan_370Z_Nismo_with_Armytrix_exhaust_-_engine_and_exhaust_sound_(YouTube_GAPXwKLe8A0).opus
+   - License: Creative Commons Attribution 3.0 Unported (CC BY 3.0) — https://creativecommons.org/licenses/by/3.0/
+3. File: BMW M3 (G80) Competition with Fi Exhaust - engine and exhaust sound (YouTube qv a5bJeFPg)
+   - Author / Channel: FiExhaust (YouTube)
+   - Source: https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus
+   - License: Creative Commons Attribution 3.0 Unported (CC BY 3.0) — https://creativecommons.org/licenses/by/3.0/
+
+Original / Procedural Assets (`tools/gen_audio.py`):
+- `tire_road_loop.wav`, `tire_screech_loop.wav`, `ocean_wind_loop.wav`
+- `sfx_door_thud.wav`, `sfx_chime.wav`, `sfx_paddle_shift.wav`, `sfx_adas_nudge.wav`, `sfx_adas_takeover.wav`, `sfx_footstep.wav`
+- `radio_midnight_synth.wav`, `radio_pacific_lofi.wav`, `radio_sunset_ambient.wav`

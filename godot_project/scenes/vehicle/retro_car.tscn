@@ -1,0 +1,99 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/arcade_car.gd" id="1_car"]
+[ext_resource type="PackedScene" path="res://assets/models/coupe_2000s.glb" id="2_coupe"]
+[ext_resource type="Script" path="res://scripts/systems/car_audio.gd" id="3_audio"]
+
+[sub_resource type="BoxShape3D" id="Shape_Chassis"]
+size = Vector3(1.82, 0.72, 4.24)
+
+[node name="RetroCar" type="VehicleBody3D"]
+mass = 1250.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.18, 0)
+script = ExtResource("1_car")
+
+[node name="ChassisCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+shape = SubResource("Shape_Chassis")
+
+[node name="CoupeModel" parent="." instance=ExtResource("2_coupe")]
+
+[node name="CarAudio" type="Node" parent="."]
+script = ExtResource("3_audio")
+
+[node name="Headlights" type="Node3D" parent="."]
+
+[node name="LeftHeadlight" type="SpotLight3D" parent="Headlights"]
+transform = Transform3D(-1, 0, 0, 0, 0.994522, 0.104528, 0, 0.104528, -0.994522, 0.62, 0.56, 2.26)
+light_color = Color(1, 0.92, 0.74, 1)
+light_energy = 3.2
+spot_range = 52.0
+spot_angle = 25.0
+spot_attenuation = 1.6
+shadow_enabled = false
+light_cull_mask = 1
+
+[node name="RightHeadlight" type="SpotLight3D" parent="Headlights"]
+transform = Transform3D(-1, 0, 0, 0, 0.994522, 0.104528, 0, 0.104528, -0.994522, -0.62, 0.56, 2.26)
+light_color = Color(1, 0.92, 0.74, 1)
+light_energy = 3.2
+spot_range = 52.0
+spot_angle = 25.0
+spot_attenuation = 1.6
+shadow_enabled = false
+light_cull_mask = 1
+
+[node name="WheelFL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.775, 0.42, 1.275)
+use_as_steering = true
+use_as_traction = true
+wheel_friction_slip = 1.9
+wheel_radius = 0.33
+wheel_rest_length = 0.13
+suspension_travel = 0.14
+suspension_stiffness = 68.0
+suspension_max_force = 14000.0
+damping_compression = 1.8
+damping_relaxation = 2.2
+wheel_roll_influence = 0.02
+
+[node name="WheelFR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.775, 0.42, 1.275)
+use_as_steering = true
+use_as_traction = true
+wheel_friction_slip = 1.9
+wheel_radius = 0.33
+wheel_rest_length = 0.13
+suspension_travel = 0.14
+suspension_stiffness = 68.0
+suspension_max_force = 14000.0
+damping_compression = 1.8
+damping_relaxation = 2.2
+wheel_roll_influence = 0.02
+
+[node name="WheelRL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.775, 0.42, -1.275)
+use_as_traction = true
+wheel_friction_slip = 2.1
+wheel_radius = 0.33
+wheel_rest_length = 0.13
+suspension_travel = 0.14
+suspension_stiffness = 68.0
+suspension_max_force = 14000.0
+damping_compression = 1.8
+damping_relaxation = 2.2
+wheel_roll_influence = 0.02
+
+[node name="WheelRR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.775, 0.42, -1.275)
+use_as_traction = true
+wheel_friction_slip = 2.1
+wheel_radius = 0.33
+wheel_rest_length = 0.13
+suspension_travel = 0.14
+suspension_stiffness = 68.0
+suspension_max_force = 14000.0
+damping_compression = 1.8
+damping_relaxation = 2.2
+wheel_roll_influence = 0.02

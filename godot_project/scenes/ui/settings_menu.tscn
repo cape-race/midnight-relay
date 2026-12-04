@@ -1,0 +1,282 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/settings_menu.gd" id="1_settings"]
+
+[node name="SettingsMenu" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.06, 0.1, 0.78)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(680, 480)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Card/Margin/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Center/Card/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "SETTINGS & MAP OPTIONS"
+
+[node name="CloseBtn" type="Button" parent="Center/Card/Margin/VBox/Header"]
+layout_mode = 2
+text = "Done / Back"
+
+[node name="Tabs" type="TabContainer" parent="Center/Card/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Controls" type="VBoxContainer" parent="Center/Card/Margin/VBox/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HandlingRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Controls/HandlingRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Handling Preset"
+
+[node name="HandlingOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Controls/HandlingRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="MethodRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Controls/MethodRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Steering Method"
+
+[node name="MethodOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Controls/MethodRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="SensRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Controls/SensRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Steering Sensitivity"
+
+[node name="SensSlider" type="HSlider" parent="Center/Card/Margin/VBox/Tabs/Controls/SensRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+min_value = 0.5
+max_value = 1.5
+step = 0.05
+value = 1.0
+
+[node name="SensValue" type="Label" parent="Center/Card/Margin/VBox/Tabs/Controls/SensRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+text = "1.00x"
+horizontal_alignment = 2
+
+[node name="CamRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Controls/CamRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Default Camera"
+
+[node name="CamOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Controls/CamRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="AutoGasCheck" type="CheckButton" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+text = "Start Drives with Cruise Control (60 km/h)"
+
+[node name="ShowSliderCheck" type="CheckButton" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+button_pressed = true
+text = "Show Bottom Analog Steer Slider"
+
+[node name="MobileHudRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Controls"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Controls/MobileHudRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Touch / Mobile HUD"
+
+[node name="MobileHudOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Controls/MobileHudRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="Atmosphere" type="VBoxContainer" parent="Center/Card/Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TimeRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Atmosphere"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Atmosphere/TimeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Time of Day"
+
+[node name="TimeOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Atmosphere/TimeRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="WeatherRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Atmosphere"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Atmosphere/WeatherRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Coastal Weather"
+
+[node name="WeatherOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Atmosphere/WeatherRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="FogCheck" type="CheckButton" parent="Center/Card/Margin/VBox/Tabs/Atmosphere"]
+layout_mode = 2
+button_pressed = true
+text = "Coastal Atmospheric Fog"
+
+[node name="AtmosphereNote" type="Label" parent="Center/Card/Margin/VBox/Tabs/Atmosphere"]
+layout_mode = 2
+text = "Tip: While driving, changing Time of Day or Weather updates the sky, sun, headlights, and fog live behind the Pause Menu."
+autowrap_mode = 3
+
+[node name="Audio" type="VBoxContainer" parent="Center/Card/Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MasterRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Master Volume"
+
+[node name="MasterSlider" type="HSlider" parent="Center/Card/Margin/VBox/Tabs/Audio/MasterRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 0.85
+
+[node name="MasterValue" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/MasterRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+text = "85%"
+horizontal_alignment = 2
+
+[node name="AmbientRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/AmbientRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Engine, Waves & Ambience Volume"
+
+[node name="AmbientSlider" type="HSlider" parent="Center/Card/Margin/VBox/Tabs/Audio/AmbientRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="AmbientValue" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/AmbientRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+text = "80%"
+horizontal_alignment = 2
+
+[node name="BgMusicCheck" type="CheckButton" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+text = "Background Music / In-Car Radio"
+
+[node name="RadioRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/RadioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "In-Car Radio Volume"
+
+[node name="RadioSlider" type="HSlider" parent="Center/Card/Margin/VBox/Tabs/Audio/RadioRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 0.7
+
+[node name="RadioValue" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/RadioRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+text = "70%"
+horizontal_alignment = 2
+
+[node name="SpotifyCheck" type="CheckButton" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+text = "Spotify / External AUX Mode (Mute Built-In Music)"
+
+[node name="ExhaustRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Center/Card/Margin/VBox/Tabs/Audio/ExhaustRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Exhaust Sound & Pops"
+
+[node name="ExhaustOption" type="OptionButton" parent="Center/Card/Margin/VBox/Tabs/Audio/ExhaustRow"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="AtcCheck" type="CheckButton" parent="Center/Card/Margin/VBox/Tabs/Audio"]
+layout_mode = 2
+text = "Enable Hidden Gander Oceanic ATC Dial"

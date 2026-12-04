@@ -1,0 +1,23 @@
+# OS & Editor clutter
+.DS_Store
+*.blend1
+
+# Godot 4 runtime import cache (regenerated on open)
+godot_project/.godot/
+godot_project/.import/
+
+# Android / Web build artifacts (upload via GitHub Releases or gh-pages branch)
+builds/
+*.apk
+*.aab
+*.keystore
+
+# Local terrain archives & raw CC audio sources
+archive/
+tools/cc_sources/
+tools/cc0_sources/
+
+# Scratch data & Python bytecode
+initial-data.txt
+__pycache__/
+*.pyc

@@ -1,0 +1,264 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/environment_controller.gd" id="1_env"]
+[ext_resource type="Shader" path="res://assets/shaders/coastal_sky.gdshader" id="2_sky"]
+[ext_resource type="Script" path="res://scripts/world/pacific_bay_world.gd" id="3_world"]
+[ext_resource type="PackedScene" path="res://scenes/vehicle/retro_car.tscn" id="4_car"]
+[ext_resource type="Script" path="res://scripts/ui/minimap_hud.gd" id="5_map"]
+[ext_resource type="Script" path="res://scripts/ui/instrument_cluster.gd" id="6_dial"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7_pause"]
+[ext_resource type="Script" path="res://scripts/ui/radio_hud.gd" id="8_radio"]
+[ext_resource type="Script" path="res://scripts/ui/mission_hud.gd" id="9_mission"]
+[ext_resource type="Script" path="res://scripts/ui/icon_button.gd" id="10_icon"]
+[ext_resource type="Script" path="res://scripts/ui/community_hub_hud.gd" id="11_comm"]
+[ext_resource type="Script" path="res://scripts/ui/city_service_hud.gd" id="12_cityhub"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat_PB"]
+shader = ExtResource("2_sky")
+shader_parameter/sky_top_color = Color(0.14, 0.2, 0.42, 1)
+shader_parameter/sky_horizon_color = Color(0.94, 0.56, 0.36, 1)
+shader_parameter/ground_color = Color(0.07, 0.16, 0.26, 1)
+shader_parameter/sun_color = Color(1, 0.84, 0.64, 1)
+shader_parameter/cloud_density = 0.32
+shader_parameter/night_factor = 0.0
+
+[sub_resource type="Sky" id="Sky_PB"]
+sky_material = SubResource("SkyMat_PB")
+
+[sub_resource type="Environment" id="Env_PB"]
+background_mode = 2
+sky = SubResource("Sky_PB")
+ambient_light_source = 3
+ambient_light_energy = 0.85
+fog_enabled = true
+fog_light_color = Color(0.84, 0.6, 0.5, 1)
+fog_density = 0.0008
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_Dock"]
+bg_color = Color(0.05, 0.08, 0.12, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.66, 0.78, 0.38)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_TopPill"]
+bg_color = Color(0.05, 0.08, 0.12, 0.74)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[node name="PacificBay" type="Node3D"]
+
+[node name="EnvironmentController" type="Node" parent="."]
+script = ExtResource("1_env")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_PB")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 60, 0)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 1.5
+shadow_enabled = false
+
+[node name="PacificBayWorld" type="Node3D" parent="."]
+script = ExtResource("3_world")
+
+[node name="RetroCar" parent="." instance=ExtResource("4_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -60, 7.6, 214.8)
+
+[node name="ChaseCamera" type="Camera3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.965926, 0.258819, 0, 0.258819, -0.965926, -65.8, 9.8, 214.8)
+current = true
+fov = 65.0
+far = 16000.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="StatusLabel" type="Label" parent="HUD"]
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 560.0
+offset_bottom = 42.0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBox_TopPill")
+text = "Pacific Bay Coast"
+
+[node name="MinimapHUD" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_map")
+
+[node name="InstrumentCluster" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_dial")
+
+[node name="RadioHUD" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_radio")
+
+[node name="MissionHUD" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("9_mission")
+
+[node name="CommunityHubHUD" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11_comm")
+
+[node name="CityServiceHUD" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("12_cityhub")
+
+[node name="SteerPanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -304.0
+offset_top = -66.0
+offset_right = 304.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_Dock")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/SteerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ModeBar" type="HBoxContainer" parent="HUD/SteerPanel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="PaddleDownBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "paddle_down"
+hotkey_badge = "Q"
+
+[node name="PaddleUpBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "paddle_up"
+hotkey_badge = "F"
+
+[node name="AutoGasBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "cruise"
+hotkey_badge = "T"
+
+[node name="ZenBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "selfdrive"
+hotkey_badge = "Z"
+
+[node name="HandlingBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "handling"
+hotkey_badge = "H"
+
+[node name="MapBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "gps"
+hotkey_badge = "M"
+
+[node name="RadioBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "radio"
+hotkey_badge = "N"
+
+[node name="MissionsBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "missions"
+hotkey_badge = "J"
+
+[node name="TelemetryBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "telemetry"
+hotkey_badge = "I"
+
+[node name="DoorBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "door"
+hotkey_badge = "E"
+
+[node name="CamBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "camera"
+hotkey_badge = "C"
+
+[node name="LightsBtn" type="Button" parent="HUD/SteerPanel/VBox/ModeBar"]
+layout_mode = 2
+script = ExtResource("10_icon")
+icon_kind = "lights"
+hotkey_badge = "L"
+
+[node name="Hint" type="Label" parent="HUD/SteerPanel/VBox"]
+visible = false
+layout_mode = 2
+text = "Touch Steer"
+horizontal_alignment = 1
+
+[node name="SteerSlider" type="HSlider" parent="HUD/SteerPanel/VBox"]
+visible = false
+layout_mode = 2
+focus_mode = 0
+min_value = -1.0
+max_value = 1.0
+step = 0.01
+
+[node name="PauseMenu" parent="." instance=ExtResource("7_pause")]

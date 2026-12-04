@@ -1,0 +1,30 @@
+[
+  {
+    "id": "cape_lighthouse_postcard",
+    "kind": "Postcard",
+    "title": "Cape Race Beacon — First Crossing",
+    "location_note": "Southern coastal headland overlooking the Atlantic fog bank.",
+    "unlocked": true
+  },
+  {
+    "id": "vo1tac_qsl",
+    "kind": "QSL Card",
+    "title": "VO1TAC — Transatlantic Cable Relay",
+    "location_note": "Heart's Content-inspired historic cable station amateur radio confirmation.",
+    "unlocked": false
+  },
+  {
+    "id": "gander_bookmark",
+    "kind": "Bookmark",
+    "title": "Crossroads Oceanic Control",
+    "location_note": "Vintage airport perimeter bookmark from the transatlantic aviation museum.",
+    "unlocked": false
+  },
+  {
+    "id": "ferry_stub_wednesday",
+    "kind": "Ferry Stub",
+    "title": "Last Wednesday Crossing — Foghaven",
+    "location_note": "Stamped midnight ticket for the quiet island boat and vintage airstrip.",
+    "unlocked": false
+  }
+]

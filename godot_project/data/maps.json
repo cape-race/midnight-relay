@@ -1,0 +1,23 @@
+[
+  {
+    "id": "pacific_bay",
+    "name": "Pacific Bay Coast (SF/LA)",
+    "subtitle": "Neon downtown, Painted Ladies hills, Bay Bridge, palm coast & lighthouse",
+    "scene_path": "res://scenes/world/pacific_bay.tscn",
+    "unlocked": true
+  },
+  {
+    "id": "coastal_test",
+    "name": "Cape Avalon Coastal Strip",
+    "subtitle": "Phase 1 sunset cliffside highway & lighthouse",
+    "scene_path": "res://scenes/main/test_drive.tscn",
+    "unlocked": true
+  },
+  {
+    "id": "foghaven_island",
+    "name": "Foghaven Outpost",
+    "subtitle": "Planned — Ferry crossing, fish cart & vintage airstrip",
+    "scene_path": "res://scenes/main/test_drive.tscn",
+    "unlocked": false
+  }
+]
