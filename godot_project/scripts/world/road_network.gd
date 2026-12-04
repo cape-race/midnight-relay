@@ -137,6 +137,11 @@ func load_from_json(path: String) -> bool:
 ## Returns right-hand lane point & tangent at distance s (meters from start_node or end_node if !forward).
 ## lane_index: 0 = outer right cruising lane (exact center between dashed/edge or centerline/edge), 1 = inner passing lane on 4+ lane roads.
 func sample_lane_pose(seg: RoadSegment, dist_along: float, forward: bool, lane_index: int = 0) -> Dictionary:
+	return sample_lane_pose_blended(seg, dist_along, forward, 1.0 if lane_index >= 1 else 0.0)
+
+
+## Smoothly blended lane pose where lane_blend=0.0 is outer right cruising lane and 1.0 is inner passing/turn lane on 4+ lane roads.
+func sample_lane_pose_blended(seg: RoadSegment, dist_along: float, forward: bool, lane_blend: float) -> Dictionary:
 	if seg == null or seg.points.size() < 2:
 		return {}
 	var s := clampf(dist_along, 0.0, seg.length)
@@ -164,9 +169,8 @@ func sample_lane_pose(seg: RoadSegment, dist_along: float, forward: bool, lane_i
 	# Right-hand offset in Godot (+Y up): forward x UP gives right vector!
 	# Shader lines: yellow double center at 0.482/0.518, dashed divider at 0.735 (4-lane), edge at 0.95.
 	var right_vec := flat_tan.cross(Vector3.UP).normalized()
-	var offset_ratio := 0.234
-	if seg.lanes >= 4:
-		offset_ratio = 0.342 if lane_index == 0 else 0.128
+	var blend_c := clampf(lane_blend, 0.0, 1.0)
+	var offset_ratio := lerpf(0.342, 0.128, blend_c) if seg.lanes >= 4 else 0.234
 	var lane_offset := seg.width * offset_ratio
 	var lane_pos := center + right_vec * lane_offset
 
@@ -179,7 +183,64 @@ func sample_lane_pose(seg: RoadSegment, dist_along: float, forward: bool, lane_i
 		"s": s,
 		"segment": seg,
 		"forward_dir": forward,
+		"lane_blend": blend_c,
 	}
+
+
+## Classifies intersection turn direction, lane preparation, and setback trims between seg_a and seg_b.
+func get_turn_info(seg_a: RoadSegment, fwd_a: bool, seg_b: RoadSegment, fwd_b: bool) -> Dictionary:
+	if seg_a == null or seg_b == null:
+		return {"turn_dir": "straight", "angle_rad": 0.0, "in_lane": 0, "out_lane": 0, "trim_in": 0.0, "trim_out": 0.0}
+	var p_in := sample_lane_pose(seg_a, seg_a.length, fwd_a)
+	var p_out := sample_lane_pose(seg_b, 0.0, fwd_b)
+	var in_dir: Vector3 = p_in.get("flat_forward", Vector3.FORWARD)
+	var out_dir: Vector3 = p_out.get("flat_forward", Vector3.FORWARD)
+	var angle_rad := in_dir.signed_angle_to(out_dir, Vector3.UP)
+	var turn_dir := "left" if angle_rad > 0.42 else ("right" if angle_rad < -0.42 else "straight")
+	if turn_dir == "straight":
+		return {"turn_dir": "straight", "angle_rad": angle_rad, "in_lane": 0, "out_lane": 0, "trim_in": 0.0, "trim_out": 0.0}
+	var in_lane := 1 if (turn_dir == "left" and seg_a.lanes >= 4) else 0
+	var out_lane := 1 if (turn_dir == "left" and seg_b.lanes >= 4) else 0
+	var trim_in := clampf(seg_b.width * 0.5 + 1.8, 5.5, minf(seg_a.length * 0.35, 11.5))
+	var trim_out := clampf(seg_a.width * 0.5 + 1.8, 5.5, minf(seg_b.length * 0.35, 11.5))
+	return {
+		"turn_dir": turn_dir,
+		"angle_rad": angle_rad,
+		"in_lane": in_lane,
+		"out_lane": out_lane,
+		"trim_in": trim_in,
+		"trim_out": trim_out,
+	}
+
+
+## Generates a smooth swept Quadratic Bezier intersection arc from lane_a on seg_a to lane_b on seg_b.
+func build_turn_arc(seg_a: RoadSegment, fwd_a: bool, lane_a: int, seg_b: RoadSegment, fwd_b: bool, lane_b: int, steps: int = 10) -> PackedVector3Array:
+	var arc := PackedVector3Array()
+	if seg_a == null or seg_b == null:
+		return arc
+	var ti := get_turn_info(seg_a, fwd_a, seg_b, fwd_b)
+	var pose0 := sample_lane_pose(seg_a, maxf(0.0, seg_a.length - float(ti["trim_in"])), fwd_a, lane_a)
+	var pose2 := sample_lane_pose(seg_b, minf(seg_b.length, float(ti["trim_out"])), fwd_b, lane_b)
+	if pose0.is_empty() or pose2.is_empty():
+		return arc
+	var p0: Vector3 = pose0["pos"]
+	var d0: Vector3 = pose0["flat_forward"]
+	var p2: Vector3 = pose2["pos"]
+	var d2: Vector3 = pose2["flat_forward"]
+	var det := d0.x * d2.z - d0.z * d2.x
+	var p_ctrl := p0.lerp(p2, 0.5)
+	if absf(det) > 0.08:
+		var t := ((p2.x - p0.x) * d2.z - (p2.z - p0.z) * d2.x) / det
+		t = clampf(t, 2.0, float(ti["trim_in"]) + seg_b.width * 0.65)
+		p_ctrl = Vector3(p0.x + d0.x * t, (p0.y + p2.y) * 0.5, p0.z + d0.z * t)
+	var count := maxi(4, steps)
+	for i in range(count + 1):
+		var k := float(i) / float(count)
+		var omt := 1.0 - k
+		var pt := (omt * omt) * p0 + (2.0 * omt * k) * p_ctrl + (k * k) * p2
+		pt.y = lerpf(p0.y, p2.y, k)
+		arc.append(pt)
+	return arc
 
 
 ## Projects world pos onto nearest road segment (preferring aligned heading if provided).
@@ -335,48 +396,83 @@ func find_route_to_node(start_pos: Vector3, heading: Vector3, target_node_id: in
 		edge_chain.push_front(rec)
 		walk = int(rec["prev"])
 
+	var seg_chain: Array = [{"seg": start_seg, "fwd": start_fwd, "s_start": float(nearest["s"])}]
+	for edge in edge_chain:
+		seg_chain.append({"seg": segments[int(edge["seg_id"])] as RoadSegment, "fwd": bool(edge["forward"]), "s_start": 0.0})
+
+	var turn_infos: Array = []
+	for i in range(seg_chain.size() - 1):
+		var cur_rec: Dictionary = seg_chain[i]
+		var nxt_rec: Dictionary = seg_chain[i + 1]
+		turn_infos.append(get_turn_info(cur_rec["seg"], bool(cur_rec["fwd"]), nxt_rec["seg"], bool(nxt_rec["fwd"])))
+
 	var route_pts := PackedVector3Array()
 	var total_m := 0.0
-	var s0 := float(nearest["s"])
-	var step_m := 6.0
+	var step_m := 4.0
 
-	# First finish current segment cleanly
-	var s_walk := s0
-	while s_walk < start_seg.length:
-		var pose := sample_lane_pose(start_seg, s_walk, start_fwd)
-		var p: Vector3 = pose["pos"]
-		if route_pts.is_empty() or route_pts[-1].distance_to(p) > 2.5:
-			if not route_pts.is_empty():
-				total_m += route_pts[-1].distance_to(p)
-			route_pts.append(p)
-		s_walk += step_m
-	var end_pose := sample_lane_pose(start_seg, start_seg.length, start_fwd)
-	if not end_pose.is_empty():
-		var ep: Vector3 = end_pose["pos"]
-		if route_pts.is_empty() or route_pts[-1].distance_to(ep) > 1.0:
-			if not route_pts.is_empty():
-				total_m += route_pts[-1].distance_to(ep)
-			route_pts.append(ep)
+	for i in range(seg_chain.size()):
+		var cur_rec: Dictionary = seg_chain[i]
+		var seg := cur_rec["seg"] as RoadSegment
+		var fwd := bool(cur_rec["fwd"])
+		var entry_s := float(cur_rec["s_start"])
+		var entry_lane := 0.0
+		if i > 0:
+			var prev_ti: Dictionary = turn_infos[i - 1]
+			entry_s = float(prev_ti["trim_out"]) if str(prev_ti["turn_dir"]) != "straight" else 0.0
+			entry_lane = float(prev_ti["out_lane"])
+		var exit_s := seg.length
+		var next_ti: Dictionary = {}
+		if i < turn_infos.size():
+			next_ti = turn_infos[i]
+			if str(next_ti["turn_dir"]) != "straight":
+				exit_s = maxf(entry_s, seg.length - float(next_ti["trim_in"]))
 
-	for edge in edge_chain:
-		var seg := segments[int(edge["seg_id"])] as RoadSegment
-		var fwd := bool(edge["forward"])
-		var sw := 0.0
-		while sw <= seg.length:
-			var pose := sample_lane_pose(seg, sw, fwd)
-			var p: Vector3 = pose["pos"]
-			if route_pts.is_empty() or route_pts[-1].distance_to(p) > 2.5:
-				if not route_pts.is_empty():
-					total_m += route_pts[-1].distance_to(p)
-				route_pts.append(p)
-			sw += step_m
-		var e_end := sample_lane_pose(seg, seg.length, fwd)
-		if not e_end.is_empty():
-			var p_end: Vector3 = e_end["pos"]
-			if route_pts.is_empty() or route_pts[-1].distance_to(p_end) > 1.0:
-				if not route_pts.is_empty():
-					total_m += route_pts[-1].distance_to(p_end)
-				route_pts.append(p_end)
+		var s_walk := entry_s
+		while s_walk <= exit_s:
+			var blend := 0.0
+			if seg.lanes >= 4:
+				if entry_lane > 0.5:
+					var recover_t := clampf((s_walk - entry_s) / 28.0, 0.0, 1.0)
+					blend = maxf(blend, 1.0 - recover_t)
+				if not next_ti.is_empty() and int(next_ti.get("in_lane", 0)) == 1:
+					var prep_start := maxf(entry_s, exit_s - 55.0)
+					if s_walk >= prep_start:
+						var prep_t := clampf((s_walk - prep_start) / maxf(exit_s - prep_start, 8.0), 0.0, 1.0)
+						blend = maxf(blend, prep_t)
+			var pose := sample_lane_pose_blended(seg, s_walk, fwd, blend)
+			if not pose.is_empty():
+				var p: Vector3 = pose["pos"]
+				if route_pts.is_empty() or route_pts[-1].distance_to(p) > 1.8:
+					if not route_pts.is_empty():
+						total_m += route_pts[-1].distance_to(p)
+					route_pts.append(p)
+			s_walk += step_m
+
+		if not next_ti.is_empty():
+			var nxt_rec: Dictionary = seg_chain[i + 1]
+			if str(next_ti["turn_dir"]) != "straight":
+				var arc := build_turn_arc(seg, fwd, int(next_ti["in_lane"]), nxt_rec["seg"], bool(nxt_rec["fwd"]), int(next_ti["out_lane"]), 10)
+				for ap in arc:
+					if route_pts.is_empty() or route_pts[-1].distance_to(ap) > 1.2:
+						if not route_pts.is_empty():
+							total_m += route_pts[-1].distance_to(ap)
+						route_pts.append(ap)
+			else:
+				var end_pose := sample_lane_pose_blended(seg, exit_s, fwd, 0.0)
+				if not end_pose.is_empty():
+					var ep: Vector3 = end_pose["pos"]
+					if route_pts.is_empty() or route_pts[-1].distance_to(ep) > 1.2:
+						if not route_pts.is_empty():
+							total_m += route_pts[-1].distance_to(ep)
+						route_pts.append(ep)
+		else:
+			var tail_pose := sample_lane_pose_blended(seg, seg.length, fwd, 0.0)
+			if not tail_pose.is_empty():
+				var tp: Vector3 = tail_pose["pos"]
+				if route_pts.is_empty() or route_pts[-1].distance_to(tp) > 1.2:
+					if not route_pts.is_empty():
+						total_m += route_pts[-1].distance_to(tp)
+					route_pts.append(tp)
 
 	if final_park_pos != Vector3.ZERO:
 		if route_pts.is_empty() or route_pts[-1].distance_to(final_park_pos) > 2.0:

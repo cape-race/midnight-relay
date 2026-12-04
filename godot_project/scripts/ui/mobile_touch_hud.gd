@@ -21,6 +21,7 @@ var cruise_active: bool = false
 var tools_open: bool = false
 var interact_label: String = ""
 var driver_char: Node = null
+var car_ref: Node = null
 
 # Outputs polled every physics tick by ArcadeCar / DriverCharacter
 var steer_output: float = 0.0        # +1 left, -1 right (matching key_steer_input)
@@ -361,8 +362,11 @@ func _handle_pointer_move(pid: int, pos: Vector2, rel: Vector2) -> void:
 	if not _ptr_zone.has(pid):
 		return
 	var zone := str(_ptr_zone[pid])
-	if zone == "look" and on_foot_mode and driver_char != null and driver_char.has_method("add_camera_look"):
-		driver_char.call("add_camera_look", rel.x * 1.45, rel.y * 1.35)
+	if zone == "look":
+		if on_foot_mode and driver_char != null and driver_char.has_method("add_camera_look"):
+			driver_char.call("add_camera_look", rel.x * 1.45, rel.y * 1.35)
+		elif not on_foot_mode and car_ref != null and car_ref.has_method("add_car_camera_look"):
+			car_ref.call("add_car_camera_look", rel.x * 1.35, rel.y * 1.15)
 		return
 	if (zone == "left" or zone == "right") and steering_method == "buttons_and_slider":
 		var nzone := _pick_zone(pos)
@@ -402,9 +406,7 @@ func _pick_zone(pos: Vector2) -> String:
 			return "jump"
 		if _hit_circle(pos, _rect_sprint, 8.0):
 			return "sprint"
-		if _rect_look_zone.has_point(pos):
-			return "look"
-		return ""
+		return "look"
 
 	if steering_method == "buttons_and_slider":
 		if _rect_left_pad.grow(8.0).has_point(pos):
@@ -421,6 +423,8 @@ func _pick_zone(pos: Vector2) -> String:
 		return "brake"
 	if _hit_circle(pos, _rect_drift, 8.0):
 		return "drift"
+	if pos.y > 88.0 and pos.y < get_viewport_rect().size.y - 180.0:
+		return "look"
 	return ""
 
 

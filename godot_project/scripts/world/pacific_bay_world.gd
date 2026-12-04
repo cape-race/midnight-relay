@@ -274,10 +274,12 @@ func _build_lighthouse_beacon() -> void:
 
 	# Rotating warm volumetric-style translucent beam cone
 	var cone_mesh := CylinderMesh.new()
-	cone_mesh.top_radius = 0.45
-	cone_mesh.bottom_radius = 12.0
+	cone_mesh.top_radius = 12.0
+	cone_mesh.bottom_radius = 0.45
 	cone_mesh.height = 140.0
 	cone_mesh.radial_segments = 12
+	cone_mesh.cap_top = false
+	cone_mesh.cap_bottom = false
 
 	var cone_mat := StandardMaterial3D.new()
 	cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -300,6 +302,7 @@ func _build_lighthouse_beacon() -> void:
 	lighthouse_spot.spot_range = 240.0
 	lighthouse_spot.spot_angle = 26.0
 	lighthouse_spot.shadow_enabled = false
+	lighthouse_spot.rotation.y = PI
 	lighthouse_pivot.add_child(lighthouse_spot)
 
 

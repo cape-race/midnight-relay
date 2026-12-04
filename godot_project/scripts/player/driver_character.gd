@@ -25,10 +25,12 @@ var touch_jump_queued: bool = false
 
 var _cam_yaw: float = 0.0
 var _cam_pitch: float = -0.22
+var _cam_dist: float = 4.4
 var _walk_phase: float = 0.0
 var _step_accum: float = 0.0
 var _idle_t: float = 0.0
-var _rmb_dragging: bool = false
+var _cam_dragging: bool = false
+var _manual_look_cooldown: float = 0.0
 
 var _rig: Node3D
 var _skel: Skeleton3D = null
@@ -52,6 +54,37 @@ func configure(p_car: Node3D, p_audio: Node, init_cam_yaw: float) -> void:
 	car_ref = p_car
 	car_audio = p_audio
 	_cam_yaw = init_cam_yaw
+	_cam_pitch = -0.22
+	_cam_dist = 4.4
+	_cam_dragging = false
+	_manual_look_cooldown = 0.0
+
+
+func _is_ui_blocking() -> bool:
+	if get_tree() != null and get_tree().paused:
+		return true
+	if car_ref != null and car_ref.has_method("is_ui_modal_open") and bool(car_ref.call("is_ui_modal_open")):
+		return true
+	return false
+
+
+func _is_mobile_hud_owning_lmb() -> bool:
+	return car_ref != null and car_ref.has_method("is_mobile_hud_active") and bool(car_ref.call("is_mobile_hud_active"))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_cam_dragging = false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		_cam_dragging = false
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE):
+			_cam_dragging = false
 
 
 func _build_collider() -> void:
@@ -261,25 +294,59 @@ func _make_leg(pos: Vector3, pant_mat: StandardMaterial3D, shoe_mat: StandardMat
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _is_ui_blocking():
+		_cam_dragging = false
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
-			_rmb_dragging = mb.pressed
-	elif event is InputEventMouseMotion and _rmb_dragging:
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if mb.pressed:
+				_cam_dist = clampf(_cam_dist - 0.35, 2.2, 7.5)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if mb.pressed:
+				_cam_dist = clampf(_cam_dist + 0.35, 2.2, 7.5)
+		elif mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_cam_dragging = mb.pressed
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.device != InputEvent.DEVICE_ID_EMULATION and not _is_mobile_hud_owning_lmb():
+				_cam_dragging = mb.pressed
+	elif event is InputEventMouseMotion and _cam_dragging:
 		var mm := event as InputEventMouseMotion
-		add_camera_look(mm.relative.x, mm.relative.y)
+		if mm.device != InputEvent.DEVICE_ID_EMULATION:
+			add_camera_look(mm.relative.x, mm.relative.y)
+	elif event is InputEventPanGesture:
+		var pg := event as InputEventPanGesture
+		add_camera_look(pg.delta.x * 16.0, pg.delta.y * 12.0)
+	elif event is InputEventMagnifyGesture:
+		var mg := event as InputEventMagnifyGesture
+		if mg.factor > 0.01:
+			_cam_dist = clampf(_cam_dist / mg.factor, 2.2, 7.5)
 
 
 func add_camera_look(dx: float, dy: float) -> void:
 	_cam_yaw -= dx * 0.0065
-	_cam_pitch = clampf(_cam_pitch - dy * 0.0052, -0.62, 0.26)
+	_cam_pitch = clampf(_cam_pitch - dy * 0.0052, -0.75, 0.45)
+	_manual_look_cooldown = 1.35
+
+
+func recenter_camera() -> void:
+	_cam_yaw = rotation.y
+	_cam_pitch = -0.22
+	_cam_dist = 4.4
+	_manual_look_cooldown = 0.0
 
 
 func _physics_process(delta: float) -> void:
 	if not visible:
+		_cam_dragging = false
 		return
+
+	_manual_look_cooldown = maxf(0.0, _manual_look_cooldown - delta)
+	if not _is_ui_blocking():
+		var key_orbit := (1.0 if Input.is_action_pressed("shift_down") else 0.0) - (1.0 if Input.is_action_pressed("shift_up") else 0.0)
+		if absf(key_orbit) > 0.01:
+			_cam_yaw += key_orbit * 2.0 * delta
+			_manual_look_cooldown = 1.0
 
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -302,6 +369,10 @@ func _physics_process(delta: float) -> void:
 
 	var sprinting := Input.is_key_pressed(KEY_SHIFT) or touch_sprint or hud_sprint or (comb_touch.length() > 0.85)
 	var move_speed := SPRINT_SPEED if sprinting else WALK_SPEED
+
+	# Gentle lateral auto-follow when walking/strafing without active manual look
+	if not _cam_dragging and _manual_look_cooldown <= 0.0 and mv.length() > 0.25 and absf(mv.x) > 0.25:
+		_cam_yaw -= mv.x * 0.85 * delta
 
 	# Camera-aligned XZ axes: _cam_yaw points from camera forward along (sin, 0, cos)
 	var cam_fwd := Vector3(sin(_cam_yaw), 0.0, cos(_cam_yaw)).normalized()
@@ -431,7 +502,7 @@ func update_camera(cam: Camera3D, delta: float) -> void:
 		return
 	var inside: bool = (get_meta("in_interior", false) == true)
 	var focus := global_position + Vector3(0.0, 1.38 if inside else 1.42, 0.0)
-	var dist := 2.9 if inside else 4.4
+	var dist := clampf(_cam_dist, 1.9, 3.6) if inside else clampf(_cam_dist, 2.2, 7.5)
 	var horiz := cos(_cam_pitch) * dist
 	var back_dir := Vector3(sin(_cam_yaw), 0.0, cos(_cam_yaw))
 	var offset := -back_dir * horiz + Vector3(0.0, -sin(_cam_pitch) * dist + (0.35 if inside else 0.55), 0.0)

@@ -110,6 +110,11 @@ var telemetry: VehicleTelemetryData = TelemetryScript.new()
 var headlights_on: bool = true
 var door_open: bool = false
 var camera_mode: int = 0
+var _car_cam_dragging: bool = false
+var _car_cam_orbit_yaw: float = 0.0
+var _car_cam_orbit_pitch: float = 0.0
+var _car_cam_idle_t: float = 0.0
+var _car_cam_zoom: float = 0.0
 var steer_sensitivity: float = 1.0
 var spawn_transform: Transform3D
 var external_test_override: bool = false
@@ -156,6 +161,12 @@ var _last_interact_prompt: String = ""
 var _sd_seg: RoadNetwork.RoadSegment = null
 var _sd_fwd: bool = true
 var _sd_rng := RandomNumberGenerator.new()
+var _sd_next_edge: Dictionary = {}
+var _sd_lane_blend: float = 0.0
+var _sd_turn_arc: PackedVector3Array = PackedVector3Array()
+var _sd_turn_arc_idx: int = 0
+var _sd_in_turn: bool = false
+var _sd_pending_out_lane: int = 0
 var _street_tracker := RoadNetworkScript.StreetNameTracker.new()
 
 var nav_route_points: PackedVector3Array = PackedVector3Array()
@@ -380,6 +391,7 @@ func _setup_mobile_hud() -> void:
 	mobile_hud = MobileTouchHUDScript.new() as Control
 	mobile_hud.name = "MobileTouchHUD"
 	hud_layer.add_child(mobile_hud)
+	mobile_hud.set("car_ref", self)
 	mobile_hud.call("set_modal_blockers", [radio_hud, mission_hud, community_hud, city_service_hud, instrument_hud, minimap_hud])
 	if radio_hud == null and mobile_hud.get_node_or_null("MobileTopBar") != null:
 		var tb := mobile_hud.get_node("MobileTopBar") as Control
@@ -548,8 +560,66 @@ func _toggle_headlights() -> void:
 		lights_btn.release_focus()
 
 
+func is_ui_modal_open() -> bool:
+	if get_tree() != null and get_tree().paused:
+		return true
+	if minimap_hud != null and minimap_hud.has_method("is_picker_open") and minimap_hud.call("is_picker_open") == true:
+		return true
+	if radio_hud != null and radio_hud.get("_open") == true:
+		return true
+	if mission_hud != null and (mission_hud.get("_drawer_open") == true or mission_hud.get("_open") == true):
+		return true
+	if community_hud != null and community_hud.get("_open") == true:
+		return true
+	if city_service_hud != null and (city_service_hud.get("_open") == true or city_service_hud.get("_drawer_open") == true):
+		return true
+	if instrument_hud != null and instrument_hud.get("telemetry_open") == true:
+		return true
+	return false
+
+
+func is_mobile_hud_active() -> bool:
+	return mobile_hud != null and mobile_hud.get("controls_active") == true
+
+
+func add_car_camera_look(dx: float, dy: float) -> void:
+	_car_cam_orbit_yaw = wrapf(_car_cam_orbit_yaw - dx * 0.0065, -PI, PI)
+	_car_cam_orbit_pitch = clampf(_car_cam_orbit_pitch - dy * 0.0050, -0.35, 0.55)
+	_car_cam_idle_t = 0.0
+
+
+func reset_car_camera_orbit() -> void:
+	_car_cam_orbit_yaw = 0.0
+	_car_cam_orbit_pitch = 0.0
+	_car_cam_zoom = 0.0
+	_car_cam_idle_t = 0.0
+	_car_cam_dragging = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_car_cam_dragging = false
+
+
+func _input(event: InputEvent) -> void:
+	if not driver_in_car:
+		_car_cam_dragging = false
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE):
+			_car_cam_dragging = false
+
+
 func _cycle_camera() -> void:
+	if not driver_in_car:
+		if driver_char != null and driver_char.has_method("recenter_camera"):
+			driver_char.call("recenter_camera")
+		if cam_btn:
+			cam_btn.release_focus()
+		return
 	camera_mode = (camera_mode + 1) % CAM_OFFSETS.size()
+	reset_car_camera_orbit()
 	if driver_avatar:
 		driver_avatar.visible = (camera_mode != 3)
 	if GameState != null:
@@ -576,12 +646,22 @@ func _toggle_cruise_control() -> void:
 		cruise_btn.release_focus()
 
 
+func _reset_sd_path_state() -> void:
+	_sd_seg = null
+	_sd_next_edge = {}
+	_sd_lane_blend = 0.0
+	_sd_turn_arc = PackedVector3Array()
+	_sd_turn_arc_idx = 0
+	_sd_in_turn = false
+	_sd_pending_out_lane = 0
+
+
 func _toggle_self_driving() -> void:
 	self_driving = not self_driving
 	if self_driving:
 		neutral_gear = false
 		cruise_control = false
-		_sd_seg = null
+		_reset_sd_path_state()
 		_hands_off_sec = 0.0
 		_low_conf_sec = 0.0
 		_stage1_elapsed = 0.0
@@ -700,7 +780,9 @@ func exit_car() -> bool:
 		else:
 			add_child(driver_char)
 	var car_yaw := atan2(global_transform.basis.z.x, global_transform.basis.z.z)
-	driver_char.call("configure", self, car_audio, car_yaw)
+	var init_cam_yaw := car_yaw + _car_cam_orbit_yaw
+	driver_char.call("configure", self, car_audio, init_cam_yaw)
+	reset_car_camera_orbit()
 	driver_char.global_position = exit_pos
 	driver_char.rotation.y = car_yaw
 	driver_char.velocity = Vector3.ZERO
@@ -721,7 +803,7 @@ func exit_car() -> bool:
 		door_btn.release_focus()
 	if instrument_hud != null and instrument_hud.has_method("announce_street"):
 		var mob_on: bool = GameState != null and GameState.settings.is_mobile_hud_active()
-		instrument_hud.call("announce_street", "ON FOOT · TAP ENTER NEAR CAR" if mob_on else "ON FOOT · [E] NEAR CAR TO ENTER")
+		instrument_hud.call("announce_street", "ON FOOT · DRAG TO LOOK · TAP ENTER" if mob_on else "ON FOOT · DRAG TO LOOK · [E] ENTER CAR")
 	return true
 
 
@@ -748,6 +830,8 @@ func enter_car(force: bool = false) -> bool:
 		driver_char.process_mode = Node.PROCESS_MODE_DISABLED
 		driver_char.set("touch_move", Vector2.ZERO)
 		driver_char.set("hud_move", Vector2.ZERO)
+		driver_char.set("_cam_dragging", false)
+	reset_car_camera_orbit()
 	if driver_avatar != null:
 		driver_avatar.visible = (camera_mode != 3)
 	if minimap_hud != null:
@@ -1073,7 +1157,7 @@ func set_gps_destination(landmark_id: String, auto_drive: bool = false) -> bool:
 			if auto_drive:
 				self_driving = true
 				cruise_control = false
-				_sd_seg = null
+				_reset_sd_path_state()
 			_sync_mode_buttons()
 			return true
 	return false
@@ -1174,9 +1258,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("telemetry_toggle"):
 		_toggle_telemetry_drawer()
 	elif event.is_action_pressed("shift_down"):
-		paddle_shift_down()
+		if driver_in_car:
+			paddle_shift_down()
 	elif event.is_action_pressed("shift_up"):
-		paddle_shift_up()
+		if driver_in_car:
+			paddle_shift_up()
 	elif event.is_action_pressed("transmission_toggle"):
 		toggle_transmission_mode()
 	elif event.is_action_pressed("neutral_toggle"):
@@ -1199,6 +1285,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		_sync_mode_buttons()
 	elif event.is_action_pressed("reset_car"):
 		_reset_to_start()
+	elif driver_in_car and (camera_mode == 0 or camera_mode == 1) and not is_ui_modal_open():
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				if mb.pressed:
+					_car_cam_zoom = clampf(_car_cam_zoom - 0.4, -1.6, 2.8)
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				if mb.pressed:
+					_car_cam_zoom = clampf(_car_cam_zoom + 0.4, -1.6, 2.8)
+			elif mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+				_car_cam_dragging = mb.pressed
+			elif mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.device != InputEvent.DEVICE_ID_EMULATION and not is_mobile_hud_active():
+					_car_cam_dragging = mb.pressed
+		elif event is InputEventMouseMotion and _car_cam_dragging:
+			var mm := event as InputEventMouseMotion
+			if mm.device != InputEvent.DEVICE_ID_EMULATION:
+				add_car_camera_look(mm.relative.x, mm.relative.y)
+		elif event is InputEventPanGesture:
+			var pg := event as InputEventPanGesture
+			add_car_camera_look(pg.delta.x * 16.0, pg.delta.y * 12.0)
 
 
 func _reset_to_start() -> void:
@@ -1218,6 +1325,7 @@ func _reset_to_start() -> void:
 	is_drifting = false
 	_drift_intensity = 0.0
 	_reverse_hold_timer = 0.0
+	_reset_sd_path_state()
 	telemetry.is_drifting = false
 	telemetry.drift_angle_deg = 0.0
 	if _drift_smoke_l != null:
@@ -1749,7 +1857,102 @@ func _update_powertrain_telemetry(speed_kmh: float, throttle_val: float, braking
 	telemetry.steer_wheel_deg = steer_virtual * 145.0
 
 
-## Road-network pure-pursuit lane following, GPS navigation & Tesla-style ADAS warnings.
+## Road-network pure-pursuit + Stanley lane-keeping, turn-lane changes, GPS navigation & ADAS alerts.
+static func _advance_route_idx(pts: PackedVector3Array, idx: int, pos: Vector3) -> int:
+	var cur := idx
+	while cur < pts.size() - 1:
+		var wp := pts[cur]
+		var nxt := pts[cur + 1]
+		var seg_xz := Vector2(nxt.x - wp.x, nxt.z - wp.z)
+		var flat_d := Vector2(wp.x - pos.x, wp.z - pos.z).length()
+		if flat_d < 2.2:
+			cur += 1
+			continue
+		if seg_xz.length_squared() > 0.05:
+			var seg_dir := seg_xz.normalized()
+			if flat_d < 5.8 and Vector2(pos.x - wp.x, pos.z - wp.z).dot(seg_dir) >= -0.8:
+				cur += 1
+				continue
+			var passed := Vector2(pos.x - nxt.x, pos.z - nxt.z).dot(seg_dir) > 0.0
+			if passed and Vector2(nxt.x - pos.x, nxt.z - pos.z).length() < 16.0:
+				cur += 1
+				continue
+		break
+	return cur
+
+
+static func _sample_polyline_nearest(pts: PackedVector3Array, start_idx: int, pos: Vector3) -> Dictionary:
+	if pts.size() < 2:
+		return {}
+	var best_d := 1e9
+	var best_proj := pts[clampi(start_idx, 0, pts.size() - 1)]
+	var best_dir := Vector3.FORWARD
+	var lo := maxi(0, start_idx - 4)
+	var hi := mini(pts.size() - 2, start_idx + 8)
+	for i in range(lo, hi + 1):
+		var a := pts[i]
+		var b := pts[i + 1]
+		var ab := Vector3(b.x - a.x, 0.0, b.z - a.z)
+		var len2 := ab.length_squared()
+		var u := clampf(Vector3(pos.x - a.x, 0.0, pos.z - a.z).dot(ab) / len2, 0.0, 1.0) if len2 > 1e-6 else 0.0
+		var proj := a.lerp(b, u)
+		var d := Vector2(pos.x - proj.x, pos.z - proj.z).length()
+		if d < best_d:
+			best_d = d
+			best_proj = proj
+			best_dir = ab.normalized() if len2 > 1e-6 else best_dir
+	return {"pos": best_proj, "forward": best_dir, "dist": best_d}
+
+
+static func _sample_polyline_lookahead(pts: PackedVector3Array, idx: int, pos: Vector3, lookahead_dist: float) -> Vector3:
+	if pts.is_empty():
+		return pos
+	if pts.size() == 1 or idx >= pts.size() - 1:
+		return pts[-1]
+	var a0 := pts[idx]
+	var b0 := pts[idx + 1]
+	var ab0 := Vector3(b0.x - a0.x, 0.0, b0.z - a0.z)
+	var u0 := clampf(Vector3(pos.x - a0.x, 0.0, pos.z - a0.z).dot(ab0) / maxf(ab0.length_squared(), 1e-6), 0.0, 1.0)
+	var start_pt := a0.lerp(b0, u0)
+	var seg_len := start_pt.distance_to(b0)
+	if seg_len >= lookahead_dist:
+		return start_pt.lerp(b0, lookahead_dist / maxf(seg_len, 0.01))
+	var acc := seg_len
+	for i in range(idx + 1, pts.size() - 1):
+		var s_a := pts[i]
+		var s_b := pts[i + 1]
+		var s_len := s_a.distance_to(s_b)
+		if acc + s_len >= lookahead_dist:
+			return s_a.lerp(s_b, clampf((lookahead_dist - acc) / maxf(s_len, 0.01), 0.0, 1.0))
+		acc += s_len
+	return pts[-1]
+
+
+static func _compute_polyline_turn_norm(pts: PackedVector3Array, idx: int, fwd: Vector3) -> float:
+	if pts.size() < 3 or idx >= pts.size() - 1:
+		return 0.0
+	var max_ang := 0.0
+	var d_sum := 0.0
+	var cur := idx
+	var base_dir := fwd
+	if idx < pts.size() - 1:
+		var v0 := Vector3(pts[idx + 1].x - pts[idx].x, 0.0, pts[idx + 1].z - pts[idx].z)
+		if v0.length_squared() > 0.1:
+			base_dir = v0.normalized()
+	while cur < pts.size() - 1 and d_sum < 34.0:
+		var a := pts[cur]
+		var b := pts[cur + 1]
+		var v := Vector3(b.x - a.x, 0.0, b.z - a.z)
+		var sl := v.length()
+		if sl > 0.1 and d_sum + sl >= 3.0:
+			var ang := absf(base_dir.signed_angle_to(v.normalized(), Vector3.UP))
+			var prox := 1.0 - smoothstep(10.0, 34.0, d_sum)
+			max_ang = maxf(max_ang, ang * prox)
+		d_sum += sl
+		cur += 1
+	return clampf(max_ang / (PI * 0.45), 0.0, 1.0)
+
+
 func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, current_max_steer: float) -> float:
 	telemetry.sd_active = true
 	if road_network == null or road_network.segments.is_empty():
@@ -1768,35 +1971,31 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 
 	var pos := global_position
 	var fwd := Vector3(global_transform.basis.z.x, 0.0, global_transform.basis.z.z).normalized()
-	var lookahead_dist := clampf(speed_kmh / 3.6 * 0.72, 7.5, 22.0)
-	telemetry.lookahead_dist_m = lookahead_dist
+	var speed_m_s := speed_kmh / 3.6
+	var lookahead_dist := clampf(speed_m_s * 0.62, 6.2, 17.5)
 	var lookahead_pt := pos + fwd * lookahead_dist
 	var seg_limit_kmh := 52.0
 	var approaching_arrival := false
+	var future_turn_norm := 0.0
 
 	var nearest := road_network.sample_nearest(pos, fwd)
-	if not nearest.is_empty():
-		var nr_pos: Vector3 = nearest["pos"]
-		var nr_fwd: Vector3 = Vector3(nearest["forward"].x, 0.0, nearest["forward"].z).normalized()
-		telemetry.lane_offset_m = Vector2(pos.x - nr_pos.x, pos.z - nr_pos.z).length()
-		if nr_fwd.length_squared() > 1e-4:
-			telemetry.heading_error_deg = rad_to_deg(fwd.signed_angle_to(nr_fwd, Vector3.UP))
+	var active_ref := {
+		"pos": Vector3(nearest.get("pos", pos)),
+		"forward": Vector3(nearest.get("forward", fwd)).normalized(),
+		"dist": float(nearest.get("dist", 0.0)),
+	}
+	if active_ref["forward"].length_squared() < 1e-4:
+		active_ref["forward"] = fwd
 
 	# Case 1: Active GPS Route
 	if nav_route_points.size() >= 2:
-		while nav_route_idx < nav_route_points.size() - 1:
-			var wp := nav_route_points[nav_route_idx]
-			var flat_d := Vector2(wp.x - pos.x, wp.z - pos.z).length()
-			if flat_d < 7.0:
-				nav_route_idx += 1
-			else:
-				break
-		var target_i := nav_route_idx
-		var acc := 0.0
-		while target_i < nav_route_points.size() - 1 and acc < lookahead_dist:
-			acc += nav_route_points[target_i].distance_to(nav_route_points[target_i + 1])
-			target_i += 1
-		lookahead_pt = nav_route_points[target_i]
+		nav_route_idx = _advance_route_idx(nav_route_points, nav_route_idx, pos)
+		future_turn_norm = _compute_polyline_turn_norm(nav_route_points, nav_route_idx, fwd)
+		lookahead_dist = lerpf(clampf(speed_m_s * 0.62, 6.2, 17.5), clampf(speed_m_s * 0.42, 4.6, 8.2), future_turn_norm)
+		lookahead_pt = _sample_polyline_lookahead(nav_route_points, nav_route_idx, pos, lookahead_dist)
+		var poly_ref := _sample_polyline_nearest(nav_route_points, nav_route_idx, pos)
+		if not poly_ref.is_empty():
+			active_ref = poly_ref
 		if not nearest.is_empty():
 			var sg := nearest["segment"] as RoadNetwork.RoadSegment
 			seg_limit_kmh = sg.speed_limit_kmh
@@ -1808,6 +2007,7 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 				var arrived_name := nav_landmark_name
 				self_driving = false
 				_clear_adas_state()
+				_reset_sd_path_state()
 				engine_force = 0.0
 				brake = max_brake_force
 				_on_route_cleared()
@@ -1823,57 +2023,126 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 		if _sd_seg == null and not nearest.is_empty():
 			_sd_seg = nearest["segment"] as RoadNetwork.RoadSegment
 			_sd_fwd = bool(nearest["forward_dir"])
-		if _sd_seg != null:
-			var pose_cur := _project_onto_seg(_sd_seg, pos, _sd_fwd)
-			var s_cur: float = float(pose_cur["s"])
-			if s_cur >= _sd_seg.length - 5.0:
-				var arrive_n := _sd_seg.start_node if _sd_fwd else _sd_seg.end_node
-				var nxt_edge := road_network.pick_next_edge(_sd_seg, _sd_fwd, _sd_rng, arrive_n)
-				if not nxt_edge.is_empty():
-					_sd_seg = road_network.segments[int(nxt_edge["seg_id"])]
-					_sd_fwd = bool(nxt_edge["forward"])
-					pose_cur = _project_onto_seg(_sd_seg, pos, _sd_fwd)
-					s_cur = float(pose_cur["s"])
-
-			seg_limit_kmh = _sd_seg.speed_limit_kmh
-			var s_ahead := s_cur + lookahead_dist
-			if s_ahead <= _sd_seg.length:
-				var ahead_pose := road_network.sample_lane_pose(_sd_seg, s_ahead, _sd_fwd)
-				lookahead_pt = ahead_pose["pos"]
+			_sd_next_edge = {}
+			_sd_in_turn = false
+			if _sd_seg != null and _sd_seg.lanes >= 4:
+				var nr_center := Vector3(nearest["center"])
+				var nr_right := Vector3(nearest["right"])
+				var lat_off := Vector2(pos.x - nr_center.x, pos.z - nr_center.z).dot(Vector2(nr_right.x, nr_right.z))
+				var cur_ratio := lat_off / maxf(_sd_seg.width, 1.0)
+				_sd_lane_blend = clampf((0.342 - cur_ratio) / 0.214, 0.0, 1.0)
 			else:
-				var arrive_n2 := _sd_seg.start_node if _sd_fwd else _sd_seg.end_node
-				var nxt2 := road_network.pick_next_edge(_sd_seg, _sd_fwd, _sd_rng, arrive_n2)
-				if not nxt2.is_empty():
-					var nseg := road_network.segments[int(nxt2["seg_id"])] as RoadNetwork.RoadSegment
-					var npose := road_network.sample_lane_pose(nseg, minf(s_ahead - _sd_seg.length, nseg.length), bool(nxt2["forward"]))
-					lookahead_pt = npose["pos"]
-				else:
-					var ep := road_network.sample_lane_pose(_sd_seg, _sd_seg.length, _sd_fwd)
-					lookahead_pt = ep["pos"]
+				_sd_lane_blend = 0.0
 
-	# Pure-pursuit steering in car local frame (+X = left, +Z = forward)
+		if _sd_seg != null:
+			seg_limit_kmh = _sd_seg.speed_limit_kmh
+			if _sd_next_edge.is_empty():
+				var arrive_n := _sd_seg.start_node if _sd_fwd else _sd_seg.end_node
+				_sd_next_edge = road_network.pick_next_edge(_sd_seg, _sd_fwd, _sd_rng, arrive_n)
+
+			var nxt_seg: RoadNetwork.RoadSegment = null
+			var nxt_fwd := true
+			var ti := {"turn_dir": "straight", "angle_rad": 0.0, "in_lane": 0, "out_lane": 0, "trim_in": 0.0, "trim_out": 0.0}
+			if not _sd_next_edge.is_empty():
+				nxt_seg = road_network.segments.get(int(_sd_next_edge["seg_id"]), null) as RoadNetwork.RoadSegment
+				nxt_fwd = bool(_sd_next_edge["forward"])
+				if nxt_seg != null:
+					ti = road_network.get_turn_info(_sd_seg, _sd_fwd, nxt_seg, nxt_fwd)
+
+			if _sd_in_turn and _sd_turn_arc.size() >= 2 and nxt_seg != null:
+				_sd_turn_arc_idx = _advance_route_idx(_sd_turn_arc, _sd_turn_arc_idx, pos)
+				future_turn_norm = 0.88
+				lookahead_dist = clampf(speed_m_s * 0.42, 4.6, 7.8)
+				var arc_ext := PackedVector3Array()
+				for p in _sd_turn_arc:
+					arc_ext.append(p)
+				for s_ext in [float(ti["trim_out"]) + 8.0, float(ti["trim_out"]) + 18.0]:
+					var ep := road_network.sample_lane_pose_blended(nxt_seg, minf(s_ext, nxt_seg.length), nxt_fwd, float(_sd_pending_out_lane))
+					if not ep.is_empty():
+						arc_ext.append(ep["pos"])
+				lookahead_pt = _sample_polyline_lookahead(arc_ext, _sd_turn_arc_idx, pos, lookahead_dist)
+				var turn_ref := _sample_polyline_nearest(arc_ext, _sd_turn_arc_idx, pos)
+				if not turn_ref.is_empty():
+					active_ref = turn_ref
+				if _sd_turn_arc_idx >= _sd_turn_arc.size() - 1 or Vector2(pos.x - _sd_turn_arc[-1].x, pos.z - _sd_turn_arc[-1].z).length() < 4.0:
+					_sd_seg = nxt_seg
+					_sd_fwd = nxt_fwd
+					_sd_lane_blend = float(_sd_pending_out_lane)
+					_sd_next_edge = {}
+					_sd_in_turn = false
+					_sd_turn_arc = PackedVector3Array()
+					_sd_turn_arc_idx = 0
+			else:
+				var pose_cur := _project_onto_seg(_sd_seg, pos, _sd_fwd)
+				var s_cur: float = float(pose_cur["s"])
+				var dist_to_node := maxf(0.0, _sd_seg.length - s_cur)
+				var trim_in := float(ti["trim_in"])
+
+				var target_blend := 1.0 if (int(ti["in_lane"]) == 1 and dist_to_node < 58.0) else 0.0
+				_sd_lane_blend = move_toward(_sd_lane_blend, target_blend if _sd_seg.lanes >= 4 else 0.0, 0.58 * delta)
+
+				if str(ti["turn_dir"]) != "straight" and dist_to_node < 48.0:
+					future_turn_norm = clampf(absf(float(ti["angle_rad"])) / (PI * 0.48), 0.0, 1.0) * clampf((48.0 - dist_to_node) / 26.0, 0.0, 1.0)
+				lookahead_dist = lerpf(clampf(speed_m_s * 0.62, 6.2, 17.5), clampf(speed_m_s * 0.42, 4.6, 8.2), future_turn_norm)
+
+				if nxt_seg != null and dist_to_node <= trim_in + 2.0:
+					if str(ti["turn_dir"]) != "straight":
+						_sd_turn_arc = road_network.build_turn_arc(_sd_seg, _sd_fwd, int(ti["in_lane"]), nxt_seg, nxt_fwd, int(ti["out_lane"]), 10)
+						if _sd_turn_arc.size() >= 2:
+							_sd_in_turn = true
+							_sd_turn_arc_idx = 0
+							_sd_pending_out_lane = int(ti["out_lane"])
+							lookahead_pt = _sample_polyline_lookahead(_sd_turn_arc, 0, pos, lookahead_dist)
+					else:
+						_sd_seg = nxt_seg
+						_sd_fwd = nxt_fwd
+						_sd_lane_blend = 0.0
+						_sd_next_edge = {}
+						pose_cur = _project_onto_seg(_sd_seg, pos, _sd_fwd)
+						s_cur = float(pose_cur["s"])
+						dist_to_node = maxf(0.0, _sd_seg.length - s_cur)
+
+				if not _sd_in_turn:
+					var cur_lane_pose := road_network.sample_lane_pose_blended(_sd_seg, s_cur, _sd_fwd, _sd_lane_blend)
+					if not cur_lane_pose.is_empty():
+						var cp: Vector3 = cur_lane_pose["pos"]
+						active_ref = {
+							"pos": cp,
+							"forward": Vector3(cur_lane_pose["flat_forward"]),
+							"dist": Vector2(pos.x - cp.x, pos.z - cp.z).length(),
+						}
+					var s_ahead := s_cur + lookahead_dist
+					if nxt_seg != null and str(ti["turn_dir"]) != "straight" and s_ahead > maxf(0.0, _sd_seg.length - trim_in):
+						var preview_arc := road_network.build_turn_arc(_sd_seg, _sd_fwd, int(ti["in_lane"]), nxt_seg, nxt_fwd, int(ti["out_lane"]), 8)
+						if preview_arc.size() >= 2:
+							var rem := s_ahead - maxf(0.0, _sd_seg.length - trim_in)
+							lookahead_pt = _sample_polyline_lookahead(preview_arc, 0, preview_arc[0], rem)
+					else:
+						var ahead_blend := lerpf(_sd_lane_blend, target_blend if _sd_seg.lanes >= 4 else 0.0, 0.55)
+						var ahead_pose := road_network.sample_lane_pose_blended(_sd_seg, minf(s_ahead, _sd_seg.length), _sd_fwd, ahead_blend)
+						if not ahead_pose.is_empty():
+							lookahead_pt = ahead_pose["pos"]
+
+	telemetry.lookahead_dist_m = lookahead_dist
+	var ref_pos: Vector3 = active_ref["pos"]
+	var ref_fwd: Vector3 = active_ref["forward"]
+	telemetry.lane_offset_m = Vector2(pos.x - ref_pos.x, pos.z - ref_pos.z).length()
+	var heading_err_rad := fwd.signed_angle_to(ref_fwd, Vector3.UP) if ref_fwd.length_squared() > 1e-4 else 0.0
+	telemetry.heading_error_deg = rad_to_deg(heading_err_rad)
+
+	# Pure-pursuit + Stanley cross-track lane re-centering in car local frame (+X = left, +Z = forward)
 	var local_tgt := global_transform.affine_inverse() * lookahead_pt
-	var desired_steer := clampf(atan2(local_tgt.x, local_tgt.z) * 0.90, -current_max_steer, current_max_steer)
-	steering = move_toward(steering, desired_steer, 3.6 * delta)
+	var alpha := atan2(local_tgt.x, maxf(local_tgt.z, 0.5))
+	var ld := maxf(Vector2(local_tgt.x, local_tgt.z).length(), 2.5)
+	var pp_steer := atan2(2.0 * 2.65 * sin(alpha), ld)
+
+	var local_ref := global_transform.affine_inverse() * ref_pos
+	var stanley_corr := clampf(atan2(1.10 * local_ref.x, maxf(speed_m_s, 4.0)) * 0.55 + heading_err_rad * 0.22, -0.24, 0.24)
+	var desired_steer := clampf(pp_steer + stanley_corr, -current_max_steer, current_max_steer)
+	steering = move_toward(steering, desired_steer, 5.2 * delta)
 	steer_virtual = clampf(steering / maxf(current_max_steer, 0.01), -1.0, 1.0)
 
 	var steer_norm := clampf(absf(desired_steer) / maxf(current_max_steer, 0.05), 0.0, 1.0)
-	var future_turn_norm := 0.0
-	if nav_route_points.size() >= 4 and nav_route_idx < nav_route_points.size() - 2:
-		var p_a := nav_route_points[nav_route_idx]
-		var p_b := nav_route_points[mini(nav_route_idx + 1, nav_route_points.size() - 1)]
-		var f_i := nav_route_idx + 1
-		var d_sum := 0.0
-		while f_i < nav_route_points.size() - 2 and d_sum < 26.0:
-			d_sum += nav_route_points[f_i].distance_to(nav_route_points[f_i + 1])
-			f_i += 1
-		var p_c := nav_route_points[f_i]
-		var p_d := nav_route_points[mini(f_i + 1, nav_route_points.size() - 1)]
-		var dir_near := Vector2(p_b.x - p_a.x, p_b.z - p_a.z)
-		var dir_far := Vector2(p_d.x - p_c.x, p_d.z - p_c.z)
-		if dir_near.length_squared() > 0.1 and dir_far.length_squared() > 0.1:
-			var ang_ahead := absf(dir_near.normalized().angle_to(dir_far.normalized()))
-			future_turn_norm = clampf(ang_ahead / (PI * 0.48), 0.0, 1.0)
 	telemetry.path_curvature_deg_m = rad_to_deg(absf(desired_steer)) / maxf(lookahead_dist, 1.0)
 
 	# Compute live ADAS perception confidence & signal state
@@ -1904,7 +2173,7 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 		100.0
 		- maxf(0.0, telemetry.lane_offset_m - 0.6) * 14.0
 		- maxf(0.0, absf(telemetry.heading_error_deg) - 10.0) * 0.75
-		- steer_norm * 14.0
+		- steer_norm * 10.0
 		- wx_penalty
 		- lead_penalty,
 		15.0,
@@ -1915,9 +2184,9 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 	# Two-Stage Tesla-Style Driver Monitoring & Assistance Escalation
 	_step_adas_alerts(delta, speed_kmh)
 
-	# Target speed modulation (predictive intersection slowdown + chauffeur throttle)
-	var curve_factor := maxf(steer_norm, future_turn_norm * 0.92)
-	var tgt_kmh := seg_limit_kmh * 0.80 * lerpf(1.0, 0.42, curve_factor)
+	# Predictive cornering speed modulation & decisive entry braking
+	var curve_factor := maxf(steer_norm * 0.85, future_turn_norm)
+	var tgt_kmh := lerpf(seg_limit_kmh * 0.80, 17.5, clampf(curve_factor, 0.0, 1.0))
 	if approaching_arrival:
 		tgt_kmh = minf(tgt_kmh, 16.0)
 	if sig_state == "RED":
@@ -1939,9 +2208,9 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 		var boost := clampf((tgt_kmh - speed_kmh) * 0.055 + 0.18, 0.16, 0.56)
 		brake = 0.0
 		return _apply_geared_engine_force(boost, speed_kmh)
-	elif speed_kmh > tgt_kmh + 4.0:
+	elif speed_kmh > tgt_kmh + 3.0:
 		engine_force = 0.0
-		brake = clampf((speed_kmh - tgt_kmh) * 1.4, 1.8, 16.0)
+		brake = clampf((speed_kmh - tgt_kmh) * 2.4, 4.0, max_brake_force * 0.65)
 		return 0.0
 	else:
 		brake = 0.0
@@ -1949,7 +2218,8 @@ func _step_self_driving(delta: float, speed_kmh: float, _forward_dot: float, cur
 
 
 func _step_adas_alerts(delta: float, speed_kmh: float) -> void:
-	_hands_off_sec += delta
+	if speed_kmh >= 3.0 or telemetry.signal_state != "RED":
+		_hands_off_sec += delta
 	telemetry.hands_off_sec = _hands_off_sec
 	_alert_sound_cd = maxf(0.0, _alert_sound_cd - delta)
 	_adas_grace_timer = maxf(0.0, _adas_grace_timer - delta)
@@ -2093,11 +2363,26 @@ func _update_chase_camera(delta: float, speed_kmh: float) -> void:
 		chase_cam.global_position = global_transform * base_offset
 		chase_cam.look_at(global_transform * Vector3(0.0, 1.25, 18.0), Vector3.UP)
 	else:
-		var dynamic_z: float = base_offset.z - clamp(speed_kmh * 0.015, 0.0, 1.4)
-		var desired_pos: Vector3 = global_transform * Vector3(base_offset.x, base_offset.y, dynamic_z)
-		chase_cam.global_position = chase_cam.global_position.lerp(desired_pos, clamp(6.0 * delta, 0.0, 1.0))
-		var look_target: Vector3 = global_position + Vector3(0.0, 1.1, 0.0) + global_transform.basis.z * 3.5
-		chase_cam.look_at(look_target, Vector3.UP)
+		if not _car_cam_dragging:
+			_car_cam_idle_t += delta
+			if _car_cam_idle_t > 1.8 and speed_kmh > 8.0:
+				_car_cam_orbit_yaw = lerp_angle(_car_cam_orbit_yaw, 0.0, clampf(2.6 * delta, 0.0, 1.0))
+				_car_cam_orbit_pitch = lerpf(_car_cam_orbit_pitch, 0.0, clampf(2.6 * delta, 0.0, 1.0))
+		var dynamic_z: float = base_offset.z - clamp(speed_kmh * 0.015, 0.0, 1.4) - _car_cam_zoom
+		if absf(_car_cam_orbit_yaw) > 0.002 or absf(_car_cam_orbit_pitch) > 0.002:
+			var car_yaw := atan2(global_transform.basis.z.x, global_transform.basis.z.z)
+			var pivot := global_position + Vector3(0.0, 1.25, 0.0)
+			var arm := Vector3(base_offset.x, base_offset.y - 1.25, dynamic_z)
+			var orbit_rot := Basis(Vector3.UP, car_yaw + _car_cam_orbit_yaw) * Basis(Vector3.RIGHT, _car_cam_orbit_pitch)
+			var desired_pos := pivot + orbit_rot * arm
+			desired_pos.y = maxf(desired_pos.y, global_position.y + 0.55)
+			chase_cam.global_position = chase_cam.global_position.lerp(desired_pos, clampf(12.0 * delta, 0.0, 1.0))
+			chase_cam.look_at(pivot, Vector3.UP)
+		else:
+			var desired_pos: Vector3 = global_transform * Vector3(base_offset.x, base_offset.y, dynamic_z)
+			chase_cam.global_position = chase_cam.global_position.lerp(desired_pos, clamp(6.0 * delta, 0.0, 1.0))
+			var look_target: Vector3 = global_position + Vector3(0.0, 1.1, 0.0) + global_transform.basis.z * 3.5
+			chase_cam.look_at(look_target, Vector3.UP)
 
 
 func _update_hud_and_audio(speed_kmh: float, throttle_val: float, delta: float) -> void:
